@@ -1,0 +1,11 @@
+{
+  "name": "CarTV",
+  "short_name": "CarTV",
+  "description": "車載ディスプレイ向け M3U IPTV・動画・ブラウザ・スマホミラーリング",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "icons": [{ "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
