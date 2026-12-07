@@ -50,7 +50,7 @@ final class AdManager: NSObject, ObservableObject, FullScreenContentDelegate {
 
         canRequestAds = ConsentInformation.shared.canRequestAds
         guard canRequestAds else { return }
-        MobileAds.shared.start()
+        _ = await MobileAds.shared.start()
         preload()
     }
 
