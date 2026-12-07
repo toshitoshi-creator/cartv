@@ -97,7 +97,9 @@ struct BrowserView: View {
                     .onSubmit { model.load(model.address) }
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
-                Button { model.showingHome ? model.load(model.address) : model.webView.reload() } label: { Image(systemName: "arrow.clockwise") }
+                Button {
+                    if model.showingHome { model.load(model.address) } else { model.webView.reload() }
+                } label: { Image(systemName: "arrow.clockwise") }
                 Menu {
                     Button(action: { model.showingHome = true }) { Label("ホーム", systemImage: "house") }
                     Button(action: { addBookmark() }) { Label("ブックマークに追加", systemImage: "bookmark") }.disabled(model.webView.url == nil)
