@@ -9,6 +9,7 @@ struct CarTVApp: App {
     @StateObject private var ads = AdManager()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("serveToCar") private var serveToCar = true
+    @AppStorage("drivingWarningAccepted") private var warningAccepted = false
 
     init() {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
@@ -28,18 +29,29 @@ struct CarTVApp: App {
                     if serveToCar { server.start() }
                     ads.isPro = pro.isPro
                     ads.setActive(true)
-                    if !pro.isPro { ads.start() }
+                    startAds()
                 }
                 .onChange(of: pro.isPro) { isPro in
                     ads.isPro = isPro
-                    if !isPro { ads.start() }
+                    startAds()
                 }
+                .onChange(of: warningAccepted) { _ in startAds() }
                 .onChange(of: serveToCar) { on in on ? server.start() : server.stop() }
                 .onChange(of: scenePhase) { phase in
                     if phase == .active, serveToCar { server.start() }
                     ads.setActive(phase == .active)
+                    if phase == .active { startAds() }
                 }
                 .onOpenURL { url in importPlaylistFile(url) }
+        }
+    }
+
+    /// Consent / tracking prompts need the app active and no other alert on screen.
+    private func startAds() {
+        guard warningAccepted, !pro.isPro, scenePhase == .active else { return }
+        Task {
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            await ads.start()
         }
     }
 

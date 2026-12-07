@@ -5,6 +5,7 @@ struct SettingsView: View {
     @AppStorage("serveToCar") private var serveToCar = true
     @AppStorage("adBlockEnabled") private var adBlockEnabled = true
     @EnvironmentObject private var pro: ProStore
+    @EnvironmentObject private var ads: AdManager
     @State private var showPro = false
     @State private var showAdd = false
     @State private var confirmReset = false
@@ -59,6 +60,16 @@ struct SettingsView: View {
                     Text("車載ディスプレイ連携")
                 } footer: {
                     Text("オンにすると、同じネットワーク上の車載ブラウザから CarTV の画面を開いてプレイリストを同期できます。アプリがフォアグラウンドの間のみ動作します。")
+                }
+
+                Section("このアプリについて") {
+                    Link(destination: Legal.privacyURL) { Label("プライバシーポリシー", systemImage: "hand.raised.square") }
+                    Link(destination: Legal.termsURL) { Label("利用規約", systemImage: "doc.text") }
+                    if ads.privacyOptionsRequired && !pro.isPro {
+                        Button { Task { await ads.showPrivacyOptions() } } label: {
+                            Label("広告のプライバシー設定", systemImage: "slider.horizontal.3")
+                        }
+                    }
                 }
 
                 if let message { Section { Text(message) } }

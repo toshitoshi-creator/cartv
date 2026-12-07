@@ -53,6 +53,11 @@ struct ProView: View {
                 }
 
                 Section {
+                    Link("利用規約", destination: Legal.termsURL)
+                    Link("プライバシーポリシー", destination: Legal.privacyURL)
+                }
+
+                Section {
                     Button("購入を復元") { Task { await pro.restore() } }
                     if pro.isPro {
                         Button("サブスクリプションを管理") {
@@ -85,4 +90,9 @@ struct ProView: View {
         @unknown default: return ""
         }
     }
+}
+
+enum Legal {
+    static let privacyURL = URL(string: "https://toshitoshi-creator.github.io/cartv/privacy.html")!
+    static let termsURL = URL(string: "https://toshitoshi-creator.github.io/cartv/terms.html")!
 }

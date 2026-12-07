@@ -1,4 +1,6 @@
+import AppTrackingTransparency
 import GoogleMobileAds
+import GoogleUserMessagingPlatform
 import SwiftUI
 import UIKit
 
@@ -12,11 +14,16 @@ final class AdManager: NSObject, ObservableObject, FullScreenContentDelegate {
     /// How often an ad may be shown (minutes of active use).
     static let intervalMinutes: Double = 10
 
-    /// AdMob interstitial ad unit ID. This is Google's TEST ID:
-    /// replace it with your own before release (and GADApplicationIdentifier in project.yml).
-    static let interstitialUnitID = "ca-app-pub-3940256099942544/4411468910"
+    /// AdMob interstitial ad unit ID, from Info.plist (set per build configuration in project.yml:
+    /// Google's test ID in Debug, your own in Release). Empty = ads disabled.
+    static let interstitialUnitID =
+        (Bundle.main.object(forInfoDictionaryKey: "AdMobInterstitialID") as? String ?? "")
+            .trimmingCharacters(in: .whitespaces)
 
     var isPro = false
+    /// True when the user must be offered a way to change their ad privacy choices (EEA/UK).
+    @Published private(set) var privacyOptionsRequired = false
+    private var canRequestAds = false
     private var interstitial: InterstitialAd?
     private var loading = false
     private var started = false
@@ -27,11 +34,30 @@ final class AdManager: NSObject, ObservableObject, FullScreenContentDelegate {
         usage + (activeSince.map { Date().timeIntervalSince($0) } ?? 0)
     }
 
-    func start() {
-        guard !started else { return }
+    /// Asks for ad consent (Google UMP, shown only where required by law, e.g. EEA/UK),
+    /// then for App Tracking Transparency, then starts the SDK and preloads an ad.
+    func start() async {
+        guard !started, !isPro, !Self.interstitialUnitID.isEmpty else { return }
         started = true
+
+        try? await ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters())
+        try? await ConsentForm.loadAndPresentIfRequired(from: Self.topViewController())
+        privacyOptionsRequired = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
+
+        if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
+            _ = await ATTrackingManager.requestTrackingAuthorization()
+        }
+
+        canRequestAds = ConsentInformation.shared.canRequestAds
+        guard canRequestAds else { return }
         MobileAds.shared.start()
         preload()
+    }
+
+    /// Lets the user change their consent choices (Settings screen).
+    func showPrivacyOptions() async {
+        try? await ConsentForm.presentPrivacyOptionsForm(from: Self.topViewController())
+        canRequestAds = ConsentInformation.shared.canRequestAds
     }
 
     /// Call when the app becomes active / inactive to count only time in use.
@@ -57,7 +83,7 @@ final class AdManager: NSObject, ObservableObject, FullScreenContentDelegate {
     }
 
     private func preload() {
-        guard !isPro, interstitial == nil, !loading else { return }
+        guard !isPro, canRequestAds, interstitial == nil, !loading else { return }
         loading = true
         InterstitialAd.load(with: Self.interstitialUnitID, request: Request()) { [weak self] ad, error in
             Task { @MainActor in

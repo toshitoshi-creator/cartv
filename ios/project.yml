@@ -20,6 +20,9 @@ packages:
   GoogleMobileAds:
     url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
     from: 13.0.0
+  GoogleUserMessagingPlatform:
+    url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git
+    from: 3.0.0
 fileGroups:
   - CarTV.storekit
   - Signing.xcconfig
@@ -38,6 +41,15 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         OTHER_LDFLAGS: ["$(inherited)", "-ObjC"]   # required by Google Mobile Ads
+      # AdMob IDs: Debug builds (run from Xcode) always use Google's TEST IDs so you
+      # never load real ads while developing; Release (App Store / TestFlight) uses yours.
+      configs:
+        Debug:
+          ADMOB_APP_ID: ca-app-pub-3940256099942544~1458002511
+          ADMOB_INTERSTITIAL_ID: ca-app-pub-3940256099942544/4411468910
+        Release:
+          ADMOB_APP_ID: ca-app-pub-2128428436812952~7010384916
+          ADMOB_INTERSTITIAL_ID: ""   # TODO: your interstitial ad unit ID (ca-app-pub-2128428436812952/XXXXXXXXXX)
     info:
       path: CarTV/Info.plist
       properties:
@@ -53,8 +65,9 @@ targets:
           NSAllowsArbitraryLoadsInWebContent: true
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: false
-        # AdMob: Google's TEST app ID. Replace with your own AdMob app ID before release.
-        GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
+        GADApplicationIdentifier: $(ADMOB_APP_ID)
+        AdMobInterstitialID: $(ADMOB_INTERSTITIAL_ID)
+        NSUserTrackingUsageDescription: あなたに合った広告を表示するために使用します。許可しなくても CarTV はすべての機能を使えます。
         SKAdNetworkItems:
           - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
         CFBundleDocumentTypes:
@@ -66,6 +79,7 @@ targets:
       - target: CarTVBroadcast
         embed: true
       - package: GoogleMobileAds
+      - package: GoogleUserMessagingPlatform
     scheme:
       storeKitConfiguration: CarTV.storekit
 
