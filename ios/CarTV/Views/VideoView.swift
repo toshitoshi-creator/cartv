@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct VideoView: View {
+    @EnvironmentObject private var ads: AdManager
     @EnvironmentObject private var store: PlaylistStore
     @State private var url = ""
     @State private var importing = false
@@ -36,7 +37,7 @@ struct VideoView: View {
                 }
             }
             .navigationTitle("動画")
-            .fullScreenCover(item: $playRequest) { req in PlayerScreen(list: req.list, startIndex: req.index) }
+            .fullScreenCover(item: $playRequest, onDismiss: { ads.adBreak() }) { req in PlayerScreen(list: req.list, startIndex: req.index) }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.movie, .audiovisualContent, .audio]) { result in
                 guard case .success(let file) = result else { return }
                 playLocal(file)

@@ -4,3 +4,4 @@ ios/*.xcodeproj/
 ios/build/
 xcuserdata/
 DerivedData/
+ios/Signing.local.xcconfig

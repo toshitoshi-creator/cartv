@@ -7,6 +7,7 @@ struct PlayRequest: Identifiable {
 }
 
 struct ChannelsView: View {
+    @EnvironmentObject private var ads: AdManager
     @EnvironmentObject private var store: PlaylistStore
     @State private var query = ""
     @State private var group = ChannelsView.all
@@ -70,7 +71,7 @@ struct ChannelsView: View {
             }
             .searchable(text: $query, prompt: "チャンネル検索")
             .sheet(isPresented: $showAdd) { AddPlaylistView() }
-            .fullScreenCover(item: $playRequest) { req in
+            .fullScreenCover(item: $playRequest, onDismiss: { ads.adBreak() }) { req in
                 PlayerScreen(list: req.list, startIndex: req.index)
             }
             .onChange(of: store.selectedPlaylistID) { _ in group = Self.all }

@@ -5,6 +5,8 @@ import SwiftUI
 struct CarTVApp: App {
     @StateObject private var store = PlaylistStore()
     @StateObject private var server = LocalWebServer()
+    @StateObject private var pro = ProStore()
+    @StateObject private var ads = AdManager()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("serveToCar") private var serveToCar = true
 
@@ -17,15 +19,25 @@ struct CarTVApp: App {
             ContentView()
                 .environmentObject(store)
                 .environmentObject(server)
+                .environmentObject(pro)
+                .environmentObject(ads)
                 .preferredColorScheme(.dark)
                 .tint(Color("AccentColor"))
                 .onAppear {
                     server.playlistsJSON = { [store] in store.exportJSON() }
                     if serveToCar { server.start() }
+                    ads.isPro = pro.isPro
+                    ads.setActive(true)
+                    if !pro.isPro { ads.start() }
+                }
+                .onChange(of: pro.isPro) { isPro in
+                    ads.isPro = isPro
+                    if !isPro { ads.start() }
                 }
                 .onChange(of: serveToCar) { on in on ? server.start() : server.stop() }
                 .onChange(of: scenePhase) { phase in
                     if phase == .active, serveToCar { server.start() }
+                    ads.setActive(phase == .active)
                 }
                 .onOpenURL { url in importPlaylistFile(url) }
         }

@@ -54,10 +54,17 @@ xcodegen            # CarTV.xcodeproj を生成
 open CarTV.xcodeproj
 ```
 
-- `project.yml` の `bundleIdPrefix` / `PRODUCT_BUNDLE_IDENTIFIER` を自分の ID に変更し、`DEVELOPMENT_TEAM` を設定してください。拡張機能の ID は必ず `<アプリのID>.Broadcast` にします(ピッカーがこの ID を指定するため)。
+- Bundle ID と Team は `ios/Signing.local.xcconfig`(Git 管理外)に書きます。Xcode の画面で一度設定済みなら `sh tools/save-signing.sh` で書き出せます。拡張機能の ID は自動で `<アプリのID>.Broadcast` になります。
 - ブロードキャスト拡張は実機でのみ動作します(シミュレータ不可)。
 - 初回起動時に「ローカルネットワーク」へのアクセス許可が求められます。
 - 車載用 Web サーバー(:8080)はアプリがフォアグラウンドの間のみ動作します。ミラーリング(:8081)はブロードキャスト中ずっと動作します。
+
+## 広告と CarTV Pro
+
+- 無料版では、使用時間 10 分(`AdManager.intervalMinutes`)ごとに全画面広告(AdMob インタースティシャル)を表示します。AdMob のポリシーに合わせ、視聴・操作中には割り込まず、時間が来たあとの「タブ切替」か「プレイヤーを閉じたとき」に表示します。
+- **CarTV Pro**(自動更新サブスクリプション `cartv.pro.monthly` / `cartv.pro.yearly`)で広告が非表示になり、ブラウザの広告ブロック(設定でオン/オフ)が使えます。
+- 開発中は `ios/CarTV.storekit` のテスト用ストアで購入を試せます(実際の課金は発生しません)。
+- 公開前に必要なこと: `project.yml` の `GADApplicationIdentifier` と `AdManager.interstitialUnitID` を自分の AdMob の ID に変更する(現在は Google のテスト ID)、App Store Connect に同じ製品 ID のサブスクリプションを登録する、利用規約・プライバシーポリシーを用意する。
 
 ## 車載 Web アプリ単体で使う
 

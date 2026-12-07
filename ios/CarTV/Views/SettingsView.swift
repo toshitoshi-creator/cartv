@@ -3,6 +3,9 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var store: PlaylistStore
     @AppStorage("serveToCar") private var serveToCar = true
+    @AppStorage("adBlockEnabled") private var adBlockEnabled = true
+    @EnvironmentObject private var pro: ProStore
+    @State private var showPro = false
     @State private var showAdd = false
     @State private var confirmReset = false
     @State private var message: String?
@@ -29,6 +32,28 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Button { showPro = true } label: {
+                        HStack {
+                            Label("CarTV Pro", systemImage: "crown.fill")
+                            Spacer()
+                            Text(pro.isPro ? "利用中" : "広告を非表示にする").foregroundStyle(.secondary)
+                        }
+                    }
+                    Toggle(isOn: Binding(
+                        get: { pro.isPro && adBlockEnabled },
+                        set: { on in if pro.isPro { adBlockEnabled = on } else { showPro = true } }
+                    )) {
+                        Label("ブラウザの広告ブロック", systemImage: "hand.raised")
+                    }
+                } header: {
+                    Text("Pro")
+                } footer: {
+                    Text(pro.isPro
+                         ? "広告ブロックをオンにすると、ブラウザで広告やポップアップを表示しません。ページが正しく表示されない場合はオフにしてください。"
+                         : "Pro プランに登録すると、アプリ内の広告が表示されなくなり、ブラウザの広告ブロックも使えます。")
+                }
+
+                Section {
                     Toggle("車載ブラウザ向けに配信 (ポート 8080)", isOn: $serveToCar)
                 } header: {
                     Text("車載ディスプレイ連携")
@@ -46,6 +71,7 @@ struct SettingsView: View {
             }
             .navigationTitle("設定")
             .sheet(isPresented: $showAdd) { AddPlaylistView() }
+            .sheet(isPresented: $showPro) { ProView() }
             .confirmationDialog("プレイリスト・お気に入り・履歴をすべて削除しますか?", isPresented: $confirmReset, titleVisibility: .visible) {
                 Button("削除", role: .destructive) { store.removeAll() }
             }

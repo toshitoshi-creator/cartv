@@ -157,6 +157,9 @@ struct BrowserView: View {
     @StateObject private var model = BrowserModel()
     @AppStorage("bookmarks") private var bookmarksData: Data = (try? JSONEncoder().encode(BrowserView.defaultBookmarks)) ?? Data()
     @AppStorage("adBlockEnabled") private var adBlockEnabled = true
+    @EnvironmentObject private var pro: ProStore
+    /// Ad blocking is a Pro feature.
+    private var adBlockOn: Bool { adBlockEnabled && pro.isPro }
     @FocusState private var addressFocused: Bool
 
     static let defaultBookmarks = [
@@ -187,7 +190,6 @@ struct BrowserView: View {
                 Menu {
                     Button(action: { model.showingHome = true }) { Label("ホーム", systemImage: "house") }
                     Button(action: { addBookmark() }) { Label("ブックマークに追加", systemImage: "bookmark") }.disabled(model.webView.url == nil)
-                    Toggle(isOn: $adBlockEnabled) { Label("広告ブロック", systemImage: "hand.raised") }
                     if let url = model.webView.url {
                         ShareLink(item: url) { Label("共有", systemImage: "square.and.arrow.up") }
                     }
@@ -205,8 +207,8 @@ struct BrowserView: View {
                 if model.showingHome { home }
             }
         }
-        .task { await model.setAdBlock(adBlockEnabled) }
-        .onChange(of: adBlockEnabled) { on in Task { await model.setAdBlock(on) } }
+        .task { await model.setAdBlock(adBlockOn) }
+        .onChange(of: adBlockOn) { on in Task { await model.setAdBlock(on) } }
     }
 
     private var home: some View {

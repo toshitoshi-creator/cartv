@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @AppStorage("selectedTab") private var tab = 0
     @AppStorage("drivingWarningAccepted") private var warningAccepted = false
+    @EnvironmentObject private var ads: AdManager
 
     var body: some View {
         TabView(selection: $tab) {
@@ -22,6 +23,7 @@ struct ContentView: View {
                 .tabItem { Label("設定", systemImage: "gearshape") }
                 .tag(4)
         }
+        .onChange(of: tab) { _ in ads.adBreak() }
         .alert("安全運転のお願い", isPresented: .constant(!warningAccepted)) {
             Button("同意する") { warningAccepted = true }
         } message: {

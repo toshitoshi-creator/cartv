@@ -5,12 +5,24 @@ options:
   deploymentTarget:
     iOS: "16.0"
   createIntermediateGroups: true
+# Bundle ID and Team ID live in Signing.xcconfig / Signing.local.xcconfig
+# (run tools/save-signing.sh once) so they survive re-running xcodegen.
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
 settings:
   base:
     SWIFT_VERSION: "5.9"
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
-    DEVELOPMENT_TEAM: ""   # set your Team ID
+    CODE_SIGN_STYLE: Automatic
+packages:
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
+    from: 13.0.0
+fileGroups:
+  - CarTV.storekit
+  - Signing.xcconfig
 targets:
   CarTV:
     type: application
@@ -22,9 +34,10 @@ targets:
         buildPhase: resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.cartv
+        PRODUCT_BUNDLE_IDENTIFIER: $(CARTV_BUNDLE_ID)
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        OTHER_LDFLAGS: ["$(inherited)", "-ObjC"]   # required by Google Mobile Ads
     info:
       path: CarTV/Info.plist
       properties:
@@ -40,6 +53,10 @@ targets:
           NSAllowsArbitraryLoadsInWebContent: true
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: false
+        # AdMob: Google's TEST app ID. Replace with your own AdMob app ID before release.
+        GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
+        SKAdNetworkItems:
+          - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
         CFBundleDocumentTypes:
           - CFBundleTypeName: M3U Playlist
             CFBundleTypeRole: Viewer
@@ -48,6 +65,9 @@ targets:
     dependencies:
       - target: CarTVBroadcast
         embed: true
+      - package: GoogleMobileAds
+    scheme:
+      storeKitConfiguration: CarTV.storekit
 
   CarTVBroadcast:
     type: app-extension
@@ -56,7 +76,7 @@ targets:
       - path: BroadcastExtension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.cartv.Broadcast
+        PRODUCT_BUNDLE_IDENTIFIER: $(CARTV_BUNDLE_ID).Broadcast
     info:
       path: BroadcastExtension/Info.plist
       properties:

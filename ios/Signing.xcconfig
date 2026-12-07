@@ -1,0 +1,9 @@
+// Signing settings shared by all targets.
+// Put your own values in Signing.local.xcconfig (not committed):
+//   sh tools/save-signing.sh   writes it from the Xcode project you already set up, or create it by hand:
+//     CARTV_BUNDLE_ID = com.yourname.cartv
+//     DEVELOPMENT_TEAM = ABCDE12345
+CARTV_BUNDLE_ID = com.example.cartv
+DEVELOPMENT_TEAM =
+
+#include? "Signing.local.xcconfig"
