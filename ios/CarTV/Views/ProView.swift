@@ -58,6 +58,14 @@ struct ProView: View {
                 }
 
                 Section {
+                    Button { Task { await pro.redeemOfferCode() } } label: {
+                        Label("コードを入力", systemImage: "ticket")
+                    }
+                } footer: {
+                    Text("お持ちのオファーコードを入力すると、Pro を無料または割引価格で利用できます。")
+                }
+
+                Section {
                     Button("購入を復元") { Task { await pro.restore() } }
                     if pro.isPro {
                         Button("サブスクリプションを管理") {

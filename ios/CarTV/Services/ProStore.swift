@@ -73,6 +73,20 @@ final class ProStore: ObservableObject {
         }
     }
 
+    /// Opens Apple's offer code redemption sheet (codes created in App Store Connect).
+    /// A redeemed code arrives through Transaction.updates, which refreshes isPro.
+    func redeemOfferCode() async {
+        guard let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive }) else { return }
+        do {
+            try await AppStore.presentOfferCodeRedeemSheet(in: scene)
+            await refreshEntitlements()
+        } catch {
+            errorMessage = "コード入力画面を開けませんでした: \(error.localizedDescription)"
+        }
+    }
+
     func restore() async {
         do {
             try await AppStore.sync()

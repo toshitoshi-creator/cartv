@@ -40,6 +40,11 @@ struct SettingsView: View {
                             Text(pro.isPro ? "利用中" : "広告を非表示にする").foregroundStyle(.secondary)
                         }
                     }
+                    if !pro.isPro {
+                        Button { Task { await pro.redeemOfferCode() } } label: {
+                            Label("コードを入力", systemImage: "ticket")
+                        }
+                    }
                     Toggle(isOn: Binding(
                         get: { pro.isPro && adBlockEnabled },
                         set: { on in if pro.isPro { adBlockEnabled = on } else { showPro = true } }
