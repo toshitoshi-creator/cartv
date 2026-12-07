@@ -10,6 +10,8 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
     @Published var canGoBack = false
     @Published var canGoForward = false
     @Published var showingHome = true
+    @Published private(set) var adBlockActive = false
+    private var adBlockOn = false
     private var observations: [NSKeyValueObservation] = []
 
     override init() {
@@ -50,11 +52,92 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         return comps.url
     }
 
-    // Open target=_blank links in the same view.
+    /// Turns the ad blocker on/off. Reloads the current page when the state changes.
+    func setAdBlock(_ on: Bool) async {
+        adBlockOn = on
+        let controller = webView.configuration.userContentController
+        controller.removeAllContentRuleLists()
+        if on, let list = await AdBlocker.ruleList() {
+            controller.add(list)
+            adBlockActive = true
+        } else {
+            adBlockActive = false
+        }
+        if !showingHome, webView.url != nil { webView.reload() }
+    }
+
+    // Open target=_blank links in the same view. With the ad blocker on,
+    // only windows opened by a user tap are allowed (blocks pop-up ads).
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if navigationAction.targetFrame == nil { webView.load(navigationAction.request) }
+        guard navigationAction.targetFrame == nil else { return nil }
+        if adBlockOn && navigationAction.navigationType != .linkActivated { return nil }
+        webView.load(navigationAction.request)
         return nil
+    }
+}
+
+/// Builds a WebKit content blocker (WKContentRuleList) from a built-in list of
+/// ad / tracking domains and common ad element selectors.
+enum AdBlocker {
+    static let identifier = "CarTVAdBlock-v1"   // bump when the rules change
+
+    static let domains = [
+        // Global ad networks
+        "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com",
+        "adservice.google.co.jp", "googletagservices.com", "amazon-adsystem.com", "adnxs.com",
+        "criteo.com", "criteo.net", "taboola.com", "outbrain.com", "rubiconproject.com", "pubmatic.com",
+        "openx.net", "casalemedia.com", "indexww.com", "advertising.com", "adsrvr.org", "moatads.com",
+        "smartadserver.com", "yieldmo.com", "teads.tv", "33across.com", "sharethrough.com",
+        "triplelift.com", "bidswitch.net", "adform.net", "media.net", "mgid.com", "revcontent.com",
+        "zedo.com", "popads.net", "popcash.net", "propellerads.com", "exoclick.com", "juicyads.com",
+        "adsterra.com", "trafficjunky.net", "onclickads.net", "scorecardresearch.com", "quantserve.com",
+        // Japanese ad networks
+        "i-mobile.co.jp", "microad.jp", "microad.net", "impact-ad.jp", "adingo.jp", "fluct.jp",
+        "gmossp-sp.jp", "logly.co.jp", "popin.cc", "nend.net", "ad-stir.com", "socdm.com",
+        "yads.yahoo.co.jp", "yads.c.yimg.jp", "adtdp.com", "genieesspv.jp", "gsspat.jp", "uncn.jp",
+        "adlantis.jp", "ad-m.asia", "zucks.net", "fout.jp", "adjust-net.jp", "amoad.com",
+    ]
+
+    static let hiddenSelectors = [
+        "ins.adsbygoogle", ".adsbygoogle", "[id^='google_ads_']", "[id^='div-gpt-ad']",
+        "iframe[src*='doubleclick.net']", "iframe[src*='googlesyndication.com']",
+        ".trc_rbox_container", ".OUTBRAIN", "[id^='taboola-']", ".yads_ad", ".yadsOverlay",
+    ]
+
+    static func rulesJSON() -> String {
+        var rules: [[String: Any]] = domains.map { d in
+            let escaped = d.replacingOccurrences(of: ".", with: "\\.")
+            return ["trigger": ["url-filter": "^[^:]+://+([^:/]+\\.)?\(escaped)[/:]"],
+                    "action": ["type": "block"]]
+        }
+        rules.append(["trigger": ["url-filter": ".*"],
+                      "action": ["type": "css-display-none", "selector": hiddenSelectors.joined(separator: ", ")]])
+        let data = (try? JSONSerialization.data(withJSONObject: rules)) ?? Data("[]".utf8)
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    private static var cached: WKContentRuleList?
+
+    @MainActor
+    static func ruleList() async -> WKContentRuleList? {
+        if let cached { return cached }
+        guard let store = WKContentRuleListStore.default() else { return nil }
+        let existing: WKContentRuleList? = await withCheckedContinuation { cont in
+            store.lookUpContentRuleList(forIdentifier: identifier) { list, _ in cont.resume(returning: list) }
+        }
+        if let existing {
+            cached = existing
+            return existing
+        }
+        let compiled: WKContentRuleList? = await withCheckedContinuation { cont in
+            store.compileContentRuleList(forIdentifier: identifier, encodedContentRuleList: rulesJSON()) { list, error in
+                if let error { print("AdBlocker compile failed: \(error)") }
+                cont.resume(returning: list)
+            }
+        }
+        cached = compiled
+        return compiled
     }
 }
 
@@ -73,6 +156,7 @@ struct Bookmark: Identifiable, Codable, Hashable {
 struct BrowserView: View {
     @StateObject private var model = BrowserModel()
     @AppStorage("bookmarks") private var bookmarksData: Data = (try? JSONEncoder().encode(BrowserView.defaultBookmarks)) ?? Data()
+    @AppStorage("adBlockEnabled") private var adBlockEnabled = true
     @FocusState private var addressFocused: Bool
 
     static let defaultBookmarks = [
@@ -103,6 +187,7 @@ struct BrowserView: View {
                 Menu {
                     Button(action: { model.showingHome = true }) { Label("ホーム", systemImage: "house") }
                     Button(action: { addBookmark() }) { Label("ブックマークに追加", systemImage: "bookmark") }.disabled(model.webView.url == nil)
+                    Toggle(isOn: $adBlockEnabled) { Label("広告ブロック", systemImage: "hand.raised") }
                     if let url = model.webView.url {
                         ShareLink(item: url) { Label("共有", systemImage: "square.and.arrow.up") }
                     }
@@ -120,6 +205,8 @@ struct BrowserView: View {
                 if model.showingHome { home }
             }
         }
+        .task { await model.setAdBlock(adBlockEnabled) }
+        .onChange(of: adBlockEnabled) { on in Task { await model.setAdBlock(on) } }
     }
 
     private var home: some View {
