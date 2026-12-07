@@ -54,6 +54,7 @@ targets:
       path: CarTV/Info.plist
       properties:
         CFBundleDisplayName: CarTV
+        ITSAppUsesNonExemptEncryption: false   # only standard HTTPS: skips the export compliance question
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
