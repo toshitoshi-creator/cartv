@@ -13,6 +13,9 @@ struct Playlist: Identifiable, Codable, Hashable {
 
 @MainActor
 final class PlaylistStore: ObservableObject {
+    /// Shared by the phone UI and the CarPlay scene.
+    static let shared = PlaylistStore()
+
     @Published private(set) var playlists: [Playlist] = []
     @Published private(set) var channelsByPlaylist: [UUID: [Channel]] = [:]
     @Published var selectedPlaylistID: UUID? {

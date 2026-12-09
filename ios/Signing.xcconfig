@@ -5,5 +5,18 @@
 //     DEVELOPMENT_TEAM = ABCDE12345
 CARTV_BUNDLE_ID = com.example.cartv
 DEVELOPMENT_TEAM =
+CODE_SIGN_STYLE = Automatic
+
+// CarPlay (audio). Leave empty until Apple has granted the CarPlay audio entitlement.
+// After approval, add to Signing.local.xcconfig (profiles created in the developer portal,
+// the app's profile with the "CarPlay Audio" additional entitlement):
+//   CARTV_APP_ENTITLEMENTS = CarPlay.entitlements
+//   CODE_SIGN_STYLE = Manual
+//   CODE_SIGN_IDENTITY = Apple Development      (Apple Distribution for App Store builds)
+//   CARTV_APP_PROFILE = <name of the app's provisioning profile>
+//   CARTV_EXT_PROFILE = <name of the broadcast extension's provisioning profile>
+CARTV_APP_ENTITLEMENTS =
+CARTV_APP_PROFILE =
+CARTV_EXT_PROFILE =
 
 #include? "Signing.local.xcconfig"

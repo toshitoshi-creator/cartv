@@ -56,6 +56,7 @@ final class PlaybackModel: ObservableObject {
                 }
             }
         }
+        CarAudioPlayer.shared.stop()
         player.replaceCurrentItem(with: item)
         player.play()
         if !ch.id.isEmpty { store?.markPlayed(ch) }

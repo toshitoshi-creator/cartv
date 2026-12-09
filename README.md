@@ -59,6 +59,14 @@ open CarTV.xcodeproj
 - 初回起動時に「ローカルネットワーク」へのアクセス許可が求められます。
 - 車載用 Web サーバー(:8080)はアプリがフォアグラウンドの間のみ動作します。ミラーリング(:8081)はブロードキャスト中ずっと動作します。
 
+## CarPlay(オーディオ)
+
+CarPlay では動画を表示できないため、CarTV は **オーディオアプリ** として動作します。CarPlay の画面に「お気に入り」「最近」「チャンネル」(プレイリスト・グループ別)が表示され、選んだチャンネルの音声を再生します。再生・一時停止・前後のチャンネル切替はハンドルのボタンや Now Playing 画面から操作できます。
+
+- 実機の CarPlay で動かすには、Apple に CarPlay オーディオの使用権限(entitlement)を申請し、承認が必要です: https://developer.apple.com/contact/carplay/
+- 承認前でも、Xcode の Simulator(I/O › External Displays › CarPlay)で動作を確認できます(シミュレータでは entitlement が常に有効)。
+- 承認後は開発者サイトでプロビジョニングプロファイルを作り(App の分は Additional Entitlements で CarPlay Audio を選択)、`ios/Signing.local.xcconfig` に `ios/Signing.xcconfig` のコメントにある設定を追加して `xcodegen` を実行します。
+
 ## 広告と CarTV Pro
 
 - 無料版では、使用時間 10 分(`AdManager.intervalMinutes`)ごとに全画面広告(AdMob インタースティシャル)を表示します。AdMob のポリシーに合わせ、視聴・操作中には割り込まず、時間が来たあとの「タブ切替」か「プレイヤーを閉じたとき」に表示します。

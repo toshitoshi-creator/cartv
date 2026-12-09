@@ -3,7 +3,7 @@ import SwiftUI
 
 @main
 struct CarTVApp: App {
-    @StateObject private var store = PlaylistStore()
+    @StateObject private var store = PlaylistStore.shared
     @StateObject private var server = LocalWebServer()
     @StateObject private var pro = ProStore()
     @StateObject private var ads = AdManager()

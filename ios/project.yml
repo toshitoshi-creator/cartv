@@ -15,7 +15,6 @@ settings:
     SWIFT_VERSION: "5.9"
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
-    CODE_SIGN_STYLE: Automatic
 packages:
   GoogleMobileAds:
     url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
@@ -26,6 +25,7 @@ packages:
 fileGroups:
   - CarTV.storekit
   - Signing.xcconfig
+  - CarPlay.entitlements
 targets:
   CarTV:
     type: application
@@ -41,6 +41,11 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         OTHER_LDFLAGS: ["$(inherited)", "-ObjC"]   # required by Google Mobile Ads
+        # CarPlay audio entitlement: always on in the Simulator (CarPlay simulator);
+        # on devices only once Apple has granted it (see Signing.xcconfig).
+        CODE_SIGN_ENTITLEMENTS: $(CARTV_APP_ENTITLEMENTS)
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": CarPlay.entitlements
+        PROVISIONING_PROFILE_SPECIFIER: $(CARTV_APP_PROFILE)
       # AdMob IDs: Debug builds (run from Xcode) always use Google's TEST IDs so you
       # never load real ads while developing; Release (App Store / TestFlight) uses yours.
       configs:
@@ -59,6 +64,12 @@ targets:
         UIBackgroundModes: [audio]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneConfigurationName: CarPlay
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarPlaySceneDelegate
         NSLocalNetworkUsageDescription: 車載ディスプレイのブラウザへ画面やプレイリストを配信するためにローカルネットワークを使用します。
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
@@ -92,6 +103,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(CARTV_BUNDLE_ID).Broadcast
+        PROVISIONING_PROFILE_SPECIFIER: $(CARTV_EXT_PROFILE)
     info:
       path: BroadcastExtension/Info.plist
       properties:
